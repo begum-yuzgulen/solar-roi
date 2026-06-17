@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analiză ROI Solar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sun: #F5A623;
+    --sun-pale: #FEF3DC;
+    --deep: #0D1B2A;
+    --panel: #112233;
+    --mid: #1E3A5F;
+    --positive: #2ECC71;
+    --positive-pale: #D5F5E3;
+    --text: #E8EDF2;
+    --muted: #7A9AB8;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 32px 24px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+  }
+  .header-icon {
+    font-size: 42px;
+    line-height: 1;
+  }
+  .header-text h1 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--sun);
+    letter-spacing: -0.5px;
+  }
+  .header-text p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 93px);
+  }
+
+  /* LEFT PANEL — INPUTS */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 28px 24px;
+    background: var(--panel);
+  }
+  .sidebar h2 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .input-group {
+    margin-bottom: 18px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.3px;
+  }
+  .input-group .unit-wrap {
+    position: relative;
+  }
+  .input-group input[type="number"] {
+    width: 100%;
+    background: var(--mid);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 50px 10px 12px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  .input-group input[type="number"]::-webkit-inner-spin-button,
+  .input-group input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .input-group input[type="number"]:focus {
+    border-color: var(--sun);
+  }
+  .input-group .unit {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 22px 0;
+  }
+
+  /* RIGHT PANEL — OUTPUT */
+  .content {
+    padding: 28px 32px;
+  }
+
+  /* BIG METRIC ROW */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .metric-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 18px;
+  }
+  .metric-card.highlight {
+    border-color: var(--sun);
+    background: rgba(245,166,35,0.07);
+  }
+  .metric-card.positive {
+    border-color: var(--positive);
+    background: rgba(46,204,113,0.06);
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .metric-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .metric-card.highlight .metric-value { color: var(--sun); }
+  .metric-card.positive .metric-value { color: var(--positive); }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* TIMELINE TABLE */
+  .section-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .timeline-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: right;
+    padding: 12px 16px;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr.roi-row {
+    background: rgba(46,204,113,0.08);
+  }
+  tbody td {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 11px 16px;
+    text-align: right;
+    color: var(--text);
+  }
+  tbody td:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  tbody tr.roi-row td { color: var(--positive); font-weight: 600; }
+  tbody tr.roi-row td:first-child { color: var(--positive); }
+
+  /* ASSUMPTIONS */
+  .assumptions {
+    background: rgba(245,166,35,0.05);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .assumptions h3 {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sun);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .assumptions ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+  .assumptions li {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .assumptions li::before {
+    content: '→ ';
+    color: var(--sun);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+    .content { padding: 20px 16px; }
+    .header { padding: 20px 16px; }
+  }
+  @media (max-width: 480px) {
+    .metrics-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">☀️</div>
+  <div class="header-text">
+    <h1>Calculator ROI — Sistem Fotovoltaic</h1>
+    <p>Analiză recuperare investiție · Prețuri în Euro</p>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <h2>Parametri</h2>
+
+    <div class="input-group">
+      <label>Investiție totală (cu TVA)</label>
+      <div class="unit-wrap">
+        <input type="number" id="investitie" value="153694" step="100">
+        <span class="unit">€</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Număr panouri</label>
+      <div class="unit-wrap">
+        <input type="number" id="panouri" value="105" step="1">
+        <span class="unit">buc</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Putere per panou</label>
+      <div class="unit-wrap">
+        <input type="number" id="putere" value="1" step="0.1">
+        <span class="unit">kW</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Producție medie per kW</label>
+      <div class="unit-wrap">
+        <input type="number" id="productie_kw" value="1350" step="10">
+        <span class="unit">kWh/an</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="input-group">
+      <label>Preț injectat în rețea</label>
+      <div class="unit-wrap">
+        <input type="number" id="pret_injectat" value="0.063" step="0.001">
+        <span class="unit">€/kWh</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>% producție vândută în rețea</label>
+      <div class="unit-wrap">
+        <input type="number" id="procent_injectat" value="70" step="5" min="0" max="100">
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Preț energie consumată propriu</label>
+      <div class="unit-wrap">
+        <input type="number" id="pret_propriu" value="0.15" step="0.01">
+        <span class="unit">€/kWh</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="input-group">
+      <label>Degradare anuală panouri</label>
+      <div class="unit-wrap">
+        <input type="number" id="degradare" value="0.5" step="0.1" min="0" max="5">
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Inflație preț energie/an</label>
+      <div class="unit-wrap">
+        <input type="number" id="inflatie" value="3" step="0.5">
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Mentenanță anuală</label>
+      <div class="unit-wrap">
+        <input type="number" id="mentenanta" value="500" step="100">
+        <span class="unit">€/an</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- KEY METRICS -->
+    <div class="metrics-row" id="metricsRow">
+      <!-- populated by JS -->
+    </div>
+
+    <!-- TIMELINE TABLE -->
+    <p class="section-title">Evoluție an cu an · primii 25 ani</p>
+    <div class="timeline-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>An</th>
+            <th>Producție (kWh)</th>
+            <th>Venituri injectat (€)</th>
+            <th>Economii propriu (€)</th>
+            <th>Total beneficii (€)</th>
+            <th>Flux net (€)</th>
+            <th>Sold cumulat (€)</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ASSUMPTIONS -->
+    <div class="assumptions">
+      <h3>Ipoteze de calcul</h3>
+      <ul>
+        <li>1 kW panou → 1.350 kWh/an medie</li>
+        <li>Prețul injectat în rețea: ~0,063 €/kWh (60 bani ≈ 0,063 €)</li>
+        <li>Energia consumată propriu evită cost de achiziție</li>
+        <li>Degradare panou: 0,5%/an (standard industrie)</li>
+        <li>Durată de viață estimată: 25+ ani</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const ids = ['investitie','panouri','putere','productie_kw','pret_injectat',
+               'procent_injectat','pret_propriu','degradare','inflatie','mentenanta'];
+
+  function calcul() {
+    const inv        = +document.getElementById('investitie').value;
+    const nPanouri   = +document.getElementById('panouri').value;
+    const kWPerPanel = +document.getElementById('putere').value;
+    const prodPerKW  = +document.getElementById('productie_kw').value;
+    const pretInj    = +document.getElementById('pret_injectat').value;
+    const pctInj     = +document.getElementById('procent_injectat').value / 100;
+    const pretProp   = +document.getElementById('pret_propriu').value;
+    const degradare  = +document.getElementById('degradare').value / 100;
+    const inflatie   = +document.getElementById('inflatie').value / 100;
+    const mentenanta = +document.getElementById('mentenanta').value;
+
+    const totalKW    = nPanouri * kWPerPanel;
+    const prodAn1    = totalKW * prodPerKW;
+
+    // Build yearly table
+    let sold = -inv;
+    let roiAn = null;
+    const rows = [];
+
+    for (let an = 1; an <= 25; an++) {
+      const factor    = Math.pow(1 - degradare, an - 1);
+      const inflFactor = Math.pow(1 + inflatie, an - 1);
+      const prod      = prodAn1 * factor;
+      const injKwh    = prod * pctInj;
+      const propKwh   = prod * (1 - pctInj);
+
+      const venInj    = injKwh * pretInj * inflFactor;
+      const econom    = propKwh * pretProp * inflFactor;
+      const total     = venInj + econom - mentenanta;
+      sold           += total;
+
+      if (roiAn === null && sold >= 0) roiAn = an;
+
+      rows.push({ an, prod, venInj, econom, total, sold, isRoi: sold >= 0 && (an === roiAn) });
+    }
+
+    // Total 25 ani
+    const total25 = rows.reduce((s, r) => s + r.total, 0);
+    const profit25 = total25 - inv;
+
+    // Beneficiu an 1
+    const b1 = rows[0].venInj + rows[0].econom;
+
+    // Render metrics
+    document.getElementById('metricsRow').innerHTML = `
+      <div class="metric-card highlight">
+        <div class="metric-label">Investiție totală</div>
+        <div class="metric-value">${fmt(inv)} €</div>
+        <div class="metric-sub">cu TVA inclus</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Producție anuală</div>
+        <div class="metric-value">${fmtInt(prodAn1)}</div>
+        <div class="metric-sub">kWh/an · ${totalKW} kW instalat</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Beneficiu Anul 1</div>
+        <div class="metric-value">${fmt(b1)} €</div>
+        <div class="metric-sub">venituri nete (fără mentenanță)</div>
+      </div>
+      <div class="metric-card ${roiAn ? 'positive' : ''}">
+        <div class="metric-label">Recuperare investiție</div>
+        <div class="metric-value">${roiAn ? 'Anul ' + roiAn : '>25 ani'}</div>
+        <div class="metric-sub">${roiAn ? 'break-even atins' : 'perioadă foarte lungă'}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Profit net 25 ani</div>
+        <div class="metric-value">${profit25 >= 0 ? '+' : ''}${fmt(profit25)} €</div>
+        <div class="metric-sub">după recuperarea investiției</div>
+      </div>
+      <div class="metric-card ${profit25 > 0 ? 'positive' : ''}">
+        <div class="metric-label">ROI total 25 ani</div>
+        <div class="metric-value">${((profit25 / inv) * 100).toFixed(0)}%</div>
+        <div class="metric-sub">rentabilitate globală</div>
+      </div>
+    `;
+
+    // Render table
+    document.getElementById('tableBody').innerHTML = rows.map(r => `
+      <tr class="${r.isRoi ? 'roi-row' : ''}">
+        <td>${r.isRoi ? '★ ' : ''}An ${r.an}</td>
+        <td>${fmtInt(r.prod)}</td>
+        <td>${fmt(r.venInj)}</td>
+        <td>${fmt(r.econom)}</td>
+        <td>${fmt(r.total)}</td>
+        <td>${r.total >= 0 ? '+' : ''}${fmt(r.total)}</td>
+        <td style="color:${r.sold >= 0 ? 'var(--positive)' : 'var(--muted)'}">${r.sold >= 0 ? '+' : ''}${fmt(r.sold)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function fmt(n) {
+    return n.toLocaleString('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+  function fmtInt(n) {
+    return Math.round(n).toLocaleString('ro-RO');
+  }
+
+  ids.forEach(id => document.getElementById(id).addEventListener('input', calcul));
+  calcul();
+</script>
+</body>
+</html>
